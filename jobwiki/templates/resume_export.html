@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resume · {{ r.company }} · {{ r.role }}</title>
+<style>
+  :root { --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e3e6eb; --accent: #2f5bea;
+          --ok: #e8f6ee; --ok-line: #9fd6b4; --warn: #fff6e0; --warn-line: #f0cd7a; --err: #fdecec; --err-line: #f0a3a3; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+  .muted { color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; padding: 0; list-style: none; }
+  .chips li { padding: 3px 10px; border-radius: 999px; border: 1px solid; font-size: .9rem; }
+  .chips.yes li { background: var(--ok); border-color: var(--ok-line); }
+  .chips.partly li { background: var(--warn); border-color: var(--warn-line); }
+  .chips.no li { background: var(--err); border-color: var(--err-line); }
+  .no-print label { margin-right: 14px; }
+</style>
+{% include "_resume_css.html" %}
+</head>
+<body>
+<main>
+<h1 style="font-size:1.4rem">Resume for {{ r.company }} · {{ r.role }}</h1>
+<p class="muted">Made from my master resume. <mark>Yellow</mark> = skills from the job post.</p>
+<p class="no-print">
+  <label><input type="checkbox" id="clean"> Clean view (only the resume)</label>
+  <label><input type="checkbox" id="nohl"> No yellow</label>
+</p>
+{% include "_resume_body.html" %}
+</main>
+<script>
+  for (const id of ["clean", "nohl"]) {
+    const box = document.getElementById(id);
+    box.addEventListener("change", () => document.body.classList.toggle(id, box.checked));
+  }
+</script>
+</body>
+</html>

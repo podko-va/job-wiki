@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Event #{{ ev.id }} · {{ ev.company }}{% endblock %}
+{% block content %}
+<p><a href="/events">← History</a>{% if ev.job_slug %} · <a href="/job/{{ ev.job_slug }}">Job page</a>{% endif %}</p>
+<h1>#{{ ev.id }} · {{ ev.kind }} · {{ ev.company }}{% if ev.role %} · {{ ev.role }}{% endif %}</h1>
+<p class="muted">
+  {{ ev.created_at.replace("T", " ") }}
+  {% if ev.model %} · {{ ev.model }}{% endif %}
+  {% if ev.duration_s is not none %} · {{ ev.duration_s }}s{% endif %}
+  {% if ev.usage %} · <a href="#tokens">{{ totals.all.total | num }} tokens</a>{% endif %}
+  · <span class="badge {{ ev.status }}">{{ ev.status }}</span>
+</p>
+{% if ev.error %}<div class="note err">Error: {{ ev.error }}</div>{% endif %}
+
+<div class="card">
+  <h2>Download</h2>
+  <div class="actions" style="margin-top:0">
+    <a class="btn" href="/events/{{ ev.id }}/download.zip">Download everything (.zip)</a>
+    <a class="btn secondary" href="/events/{{ ev.id }}/log.txt">Log (.txt)</a>
+    <a class="btn secondary" href="/events/{{ ev.id }}/event.json">All fields (.json)</a>
+    {% if ev.job_slug %}<a class="btn secondary" href="/events/{{ ev.id }}/practice.txt">For Claude practice (.txt)</a>{% endif %}
+  </div>
+  <p class="muted" style="margin-bottom:0">The .zip has the log, all fields as .txt / .md files, the links, the match summary, the tokens, and the file for Claude practice.</p>
+  <div class="toc" style="margin-top:12px">
+    {% if ev.application %}<a href="#application">Form answers</a>{% endif %}
+    {% if ev.usage %}<a href="#tokens">Tokens</a>{% endif %}
+    {% if ev.skills %}<a href="#match">Match</a>{% endif %}
+    {% if ev.company_info %}<a href="#company">Company research</a>{% endif %}
+    {% if ev.links %}<a href="#links">Links</a>{% endif %}
+    {% for key, title in fields.items() %}{% if ev[key] and key not in ("company_info", "match") %}<a href="#{{ key }}">{{ title }}</a>{% endif %}{% endfor %}
+    <a href="#log">Log</a>
+  </div>
+</div>
+
+{% if ev.kind == "sent" %}
+<div class="note ok"><b>This is what I sent.</b> The resume, cover letter, and form answers below are copies from that moment.</div>
+{% endif %}
+
+{% if ev.application %}
+<div class="card" id="application">
+  <div class="head">
+    <h2>Application form answers ({{ ev.application|length }})</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/application.txt">Download (.txt)</a>
+  </div>
+  {% for a in ev.application %}
+  <details {% if loop.first %}open{% endif %} style="margin-top:10px">
+    <summary><b>{{ loop.index }}. {{ a.question[:140] }}{% if a.question|length > 140 %}…{% endif %}</b>
+      {% if a.gaps %}<span class="badge running">{{ a.gaps|length }} gap(s)</span>{% endif %}</summary>
+    <div class="actions" style="margin-top:8px">
+      <button type="button" class="btn secondary small" data-copy="eqa-{{ loop.index }}">Copy answer</button>
+      <span class="muted">{{ a.answer|length }} characters</span>
+    </div>
+    <div class="qa-answer" id="eqa-{{ loop.index }}">{{ a.answer }}</div>
+    {% if a.notes %}<p style="margin:10px 0 4px"><b>Notes</b></p><div class="qa-answer muted">{{ a.notes }}</div>{% endif %}
+  </details>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if ev.usage %}
+<div class="card" id="tokens">
+  <div class="head">
+    <h2>Tokens: {{ totals.all.total | num }}</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/tokens.txt">Download tokens</a>
+  </div>
+  <p class="muted">Input {{ totals.all.input | num }} · output {{ totals.all.output | num }}
+    · {{ totals.all.calls }} model calls{% if totals.all.searches %} · {{ totals.all.searches }} web searches{% endif %}</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Model</th><th>What</th><th>Input</th><th>Output</th><th>Total</th><th>Time</th></tr>
+    {% for c in ev.usage %}
+    <tr{% if not c.ok %} class="muted"{% endif %}>
+      <td>{{ c.model }}</td>
+      <td>{{ c.what }}{% if c.searches %} ({{ c.searches }} searches){% endif %}{% if not c.ok %} <span class="badge error">failed</span>{% endif %}</td>
+      <td>{{ c.input_tokens | num }}</td><td>{{ c.output_tokens | num }}</td>
+      <td><b>{{ (c.input_tokens + c.output_tokens) | num }}</b></td><td>{{ c.seconds }}s</td>
+    </tr>
+    {% endfor %}
+    {% for model, t in totals.items() if model != "all" %}
+    <tr><td colspan="2"><b>Total {{ model }}</b> ({{ t.calls }} calls)</td>
+      <td>{{ t.input | num }}</td><td>{{ t.output | num }}</td><td><b>{{ t.total | num }}</b></td><td>{{ t.seconds }}s</td></tr>
+    {% endfor %}
+  </table>
+  </div>
+</div>
+{% endif %}
+
+{% if ev.skills or ev.score %}
+<div class="card" id="match">
+  <div class="head">
+    <h2>Match with the job</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/match-summary.txt">Download summary</a>
+  </div>
+  {% if ev.score %}<p><b>Score:</b> {{ ev.score }}</p>{% endif %}
+  <b>I have ({{ groups.yes|length }})</b>
+  <ul class="chips yes">{% for s in groups.yes %}<li title="{{ s.proof }}">{{ s.requirement }}</li>{% else %}<li>none</li>{% endfor %}</ul>
+  <b>Partly ({{ groups.partly|length }})</b>
+  <ul class="chips partly">{% for s in groups.partly %}<li title="{{ s.proof }}">{{ s.requirement }}</li>{% else %}<li>none</li>{% endfor %}</ul>
+  <b>Missing ({{ groups.no|length }})</b>
+  <ul class="chips no">{% for s in groups.no %}<li>{{ s.requirement }}</li>{% else %}<li>none</li>{% endfor %}</ul>
+  {% if html.match %}<details><summary>Full match: proof and what to improve</summary><div class="result">{{ html.match | safe }}</div></details>{% endif %}
+</div>
+{% endif %}
+
+{% if ev.company_info %}
+<div class="card" id="company">
+  <div class="head">
+    <h2>Company research</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/field/company_info.txt">Download summary</a>
+  </div>
+  <details open><summary>Merged summary</summary><div class="result">{{ html.company_info | safe }}</div></details>
+  {% for provider, rhtml in raw_html.items() %}
+  <details><summary>What {{ provider }} found</summary>
+    <p><a class="btn secondary small" href="/events/{{ ev.id }}/research/{{ provider }}.md">Download {{ provider }} research</a></p>
+    <div class="result">{{ rhtml | safe }}</div></details>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if ev.links %}
+<div class="card" id="links">
+  <div class="head">
+    <h2>Proof: links ({{ ev.links|length }})</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/links.txt">Download links</a>
+  </div>
+  {% for provider, items in links_by_provider.items() %}
+  <details {% if loop.first %}open{% endif %}><summary><b>{{ provider }}</b> ({{ items|length }})</summary>
+    <ol class="links">{% for l in items %}<li><a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.title }}</a></li>{% endfor %}</ol>
+  </details>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% for key, title in fields.items() %}
+{% if ev[key] and key not in ("company_info", "match") %}
+<div class="card" id="{{ key }}">
+  <div class="head">
+    <h2>{{ title }}</h2>
+    <div class="actions" style="margin-top:0">
+      <button type="button" class="btn secondary small" data-copy="text-{{ key }}">Copy</button>
+      <a class="btn secondary small" href="/events/{{ ev.id }}/field/{{ key }}.txt">Download .txt</a>
+    </div>
+  </div>
+  {% if key in ("fit_for_them", "fit_for_me") %}
+  <div class="result" id="text-{{ key }}">{{ html[key] | safe }}</div>
+  {% elif key == "interview" %}
+  <details><summary>Show</summary><div class="result" id="text-{{ key }}">{{ html.interview | safe }}</div></details>
+  {% else %}
+  <details {% if key in ("resume", "cover_letter") %}open{% endif %}><summary>Show</summary>
+    <pre class="box" id="text-{{ key }}">{{ ev[key] | striptags_comments }}</pre></details>
+  {% endif %}
+</div>
+{% endif %}
+{% endfor %}
+
+<div class="card" id="log">
+  <div class="head">
+    <h2>Log</h2>
+    <a class="btn secondary small" href="/events/{{ ev.id }}/log.txt">Download log</a>
+  </div>
+  <pre class="box">{{ ev.log or "(empty)" }}</pre>
+</div>
+{% endblock %}

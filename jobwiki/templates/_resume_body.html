@@ -1,0 +1,68 @@
+{# Shared by the web page and the downloaded .html. Needs: r (Report), hl (text -> html), status_text #}
+<section class="rbox">
+  <h2>How my resume matches this job</h2>
+  {% if r.score %}<p><b>Score:</b> {{ r.score }}</p>{% endif %}
+  <p><b>Job skills in this resume:</b> {{ r.found|length }} of {{ r.terms|length }} ({{ r.coverage }}%)</p>
+  <div class="cover" role="img" aria-label="{{ r.coverage }}% of job skills found"><div style="width: {{ r.coverage }}%"></div></div>
+  {% if r.found %}<ul class="chips yes">{% for t, n in r.found.items() %}<li>{{ t }}{% if n > 1 %} ×{{ n }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if r.missing %}<p class="muted" style="margin:0">Not in this resume:</p>
+  <ul class="chips no">{% for t in r.missing %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+  {% if r.have or r.partly or r.no %}
+  <details><summary>Requirements: I have {{ r.have|length }} · partly {{ r.partly|length }} · missing {{ r.no|length }}</summary>
+    {% for title, items, cls in (("I have", r.have, "yes"), ("Partly", r.partly, "partly"), ("Missing", r.no, "no")) %}
+    {% if items %}<p style="margin:8px 0 0"><b>{{ title }}</b></p><ul class="chips {{ cls }}">{% for i in items %}<li>{{ i }}</li>{% endfor %}</ul>{% endif %}
+    {% endfor %}
+  </details>
+  {% endif %}
+  <p class="muted" style="margin-bottom:0">Changes from my master resume:
+    {% for k, v in r.counts.items() if v %}<span class="tag {{ k|replace(' ', '-') }}">{{ status_text.get(k, k) }}: {{ v }}</span> {% endfor %}</p>
+</section>
+
+{% set warn = r.lines|selectattr("status", "in", ["rewritten", "new"])|list %}
+{% if warn %}
+<section class="rbox warnbox">
+  <h2>Check these lines</h2>
+  <p>They are not word for word from my master resume. Make sure every fact is true and every number is right.</p>
+  {% for l in warn %}
+  <div class="warnline">
+    <p><b>Now:</b> {{ hl(l.text) }}</p>
+    {% for m in ([l.master] if l.master else []) + l.merged %}<p class="muted"><b>Master:</b> {{ m }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+<article class="resume">
+  {% for l in r.lines %}
+    {% if l.kind == "h1" %}<h1>{{ l.text }}</h1>
+    {% elif l.kind == "h2" %}<h2>{{ l.text }}</h2>
+    {% elif l.kind == "h3" %}<h3>{{ l.text }}</h3>
+    {% else %}
+    <div class="rline {{ 'bullet' if l.kind == 'bullet' else '' }} st-{{ l.status or 'none' }}">
+      <div class="rtext">{{ hl(l.text) }}</div>
+      {% if l.status %}
+      <div class="meta">
+        <span class="tag {{ l.status }}">{{ status_text[l.status] }}</span>
+        {% if l.merged %}<span class="tag rewritten">joins {{ l.merged|length + 1 }} master bullets</span>{% endif %}
+        {% if l.moved_from %}<span class="tag moved">moved up from #{{ l.moved_from }}</span>{% endif %}
+        {% if l.status == "changed" %}{% for old, new in l.swaps %}<span class="swap"><s>{{ old }}</s> → {{ new }}</span>{% endfor %}{% endif %}
+        {% if l.status in ("shortened", "changed") and l.master %}
+        <details><summary>master</summary><span class="muted">{{ l.master }}</span></details>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% endfor %}
+</article>
+
+{% if r.cut %}
+<section class="rbox cutbox">
+  <h2>Cut from my master resume ({{ r.cut|length }})</h2>
+  <p class="muted">Not in this version. If one of them fits the job, ask for it in your notes and make the resume again.</p>
+  {% for c in r.cut %}
+    {% if loop.first or c.job != r.cut[loop.index0 - 1].job %}<h3>{{ c.job or c.section }}</h3>{% endif %}
+    <p class="cutline">– {{ hl(c.text) }}</p>
+  {% endfor %}
+</section>
+{% endif %}

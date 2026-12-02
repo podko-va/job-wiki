@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Resume · {{ r.company }}{% endblock %}
+{% block content %}
+{% include "_resume_css.html" %}
+<p class="no-print"><a href="/job/{{ slug }}">← {{ r.company }} · {{ r.role }}</a></p>
+<h1>Resume for this job</h1>
+<p class="muted">My resume for {{ r.company }}, compared with my master resume.
+  <mark>Yellow</mark> = skills from the job post. Tags show what changed.</p>
+
+<div class="card no-print">
+  <h2>Download</h2>
+  <div class="actions" style="margin-top:0">
+    <a class="btn" href="/job/{{ slug }}/resume-changes.txt">Changes + new bullets (.txt)</a>
+    <a class="btn secondary" href="/job/{{ slug }}/resume.docx">Word with highlights (.docx)</a>
+    <a class="btn secondary" href="/job/{{ slug }}/resume.docx?clean=1">Word, clean (.docx)</a>
+    <a class="btn secondary" href="/job/{{ slug }}/resume.html">Page (.html)</a>
+    <a class="btn secondary" href="/job/{{ slug }}/download/resume.txt">Plain text (.txt)</a>
+  </div>
+  <div class="actions">
+    <label style="font-weight:400; margin:0"><input type="checkbox" id="clean"> Clean view (only the resume)</label>
+    <label style="font-weight:400; margin:0"><input type="checkbox" id="nohl"> No yellow</label>
+    <button type="button" class="btn secondary small" onclick="window.print()">Print / save as PDF</button>
+  </div>
+</div>
+
+{% include "_resume_body.html" %}
+
+<script>
+  for (const id of ["clean", "nohl"]) {
+    const box = document.getElementById(id);
+    box.addEventListener("change", () => document.body.classList.toggle(id, box.checked));
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+python-frontmatter==1.1.0
+pytest==8.3.4
+anthropic==2.14.0
+google-genai==3.6.1
+openai==3.59.0
+python-dotenv==1.2.4
+fastapi==0.165.0
+Jinja2==3.1.6
+Markdown==3.11.4
+python-multipart==0.0.34
+uvicorn==0.54.0
+httpx==0.28.1  # for tests (FastAPI TestClient)
+watchfiles          # web server reloads when code, prompts, or pages change
+python-docx==1.2.0  # Word export of the resume

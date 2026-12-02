@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Job Wiki{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280;
+      --line: #e3e6eb; --accent: #2f5bea; --accent-text: #fff;
+      --ok: #e8f6ee; --ok-line: #9fd6b4; --warn: #fff6e0; --warn-line: #f0cd7a;
+      --err: #fdecec; --err-line: #f0a3a3;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #14171c; --card: #1d2128; --text: #e6e8ec; --muted: #9aa1ad;
+        --line: #2e343d; --accent: #6d8dff; --accent-text: #0d1020;
+        --ok: #16301f; --ok-line: #2f6b45; --warn: #33290f; --warn-line: #7a6326;
+        --err: #3a1a1a; --err-line: #7a3434;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text);
+           font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+    a { color: var(--accent); }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; }
+    .muted { color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+            padding: 20px; margin-top: 20px; }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    input[type=text], input[type=url], textarea, select {
+      width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px;
+      background: var(--bg); color: var(--text); font: inherit; }
+    textarea { min-height: 140px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    .or { font-size: .85rem; color: var(--muted); margin: 6px 0; }
+    button, .btn { display: inline-block; padding: 11px 18px; border: 0; border-radius: 8px;
+      background: var(--accent); color: var(--accent-text); font: inherit; font-weight: 600;
+      cursor: pointer; text-decoration: none; }
+    .btn.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+    button[disabled] { opacity: .6; cursor: wait; }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+    .note { padding: 10px 14px; border-radius: 8px; border: 1px solid; margin-top: 12px; }
+    .note.err { background: var(--err); border-color: var(--err-line); }
+    .note.warn { background: var(--warn); border-color: var(--warn-line); }
+    .note.ok { background: var(--ok); border-color: var(--ok-line); }
+    table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+    th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+    .result { overflow-x: auto; }
+    details pre { white-space: pre-wrap; background: var(--bg); padding: 12px; border-radius: 8px;
+                  max-height: 320px; overflow: auto; font-size: .9rem; }
+    ul.jobs { list-style: none; padding: 0; margin: 0; }
+    ul.jobs li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+    ul.jobs li:last-child { border-bottom: 0; }
+    nav.top { display: flex; gap: 16px; margin-bottom: 16px; font-size: .95rem; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem;
+             border: 1px solid var(--line); white-space: nowrap; }
+    .badge.ok { background: var(--ok); border-color: var(--ok-line); }
+    .badge.error { background: var(--err); border-color: var(--err-line); }
+    .badge.running { background: var(--warn); border-color: var(--warn-line); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 14px; padding: 0; list-style: none; }
+    .chips li { padding: 3px 10px; border-radius: 999px; border: 1px solid; font-size: .9rem; }
+    .chips.yes li { background: var(--ok); border-color: var(--ok-line); }
+    .chips.partly li { background: var(--warn); border-color: var(--warn-line); }
+    .chips.no li { background: var(--err); border-color: var(--err-line); }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .head h2 { margin: 0; }
+    .small { font-size: .85rem; padding: 6px 12px; }
+    pre.box { white-space: pre-wrap; background: var(--bg); padding: 12px; border-radius: 8px;
+              max-height: 420px; overflow: auto; font-size: .9rem; margin: 12px 0 0; }
+    .toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .9rem; }
+    .scroll { overflow-x: auto; }
+    ol.links li { margin: 4px 0; word-break: break-all; }
+    .progress { height: 14px; background: var(--bg); border: 1px solid var(--line);
+                border-radius: 999px; overflow: hidden; margin: 12px 0 8px; }
+    .progress > div { height: 100%; width: 0; background: var(--accent); border-radius: 999px;
+                      transition: width .5s ease; }
+    .progress.running > div { background-image: linear-gradient(45deg, rgba(255,255,255,.25) 25%, transparent 25%,
+        transparent 50%, rgba(255,255,255,.25) 50%, rgba(255,255,255,.25) 75%, transparent 75%);
+        background-size: 28px 28px; animation: stripes 1s linear infinite; }
+    .progress.error > div { background: var(--err-line); }
+    @keyframes stripes { from { background-position: 28px 0; } to { background-position: 0 0; } }
+    @media (prefers-reduced-motion: reduce) { .progress.running > div { animation: none; } }
+    .progress-row { display: flex; justify-content: space-between; gap: 10px; font-size: .9rem; }
+    .warn-text { color: #b7791f; }
+    .qa-answer { white-space: pre-wrap; background: var(--bg); padding: 12px; border-radius: 8px; margin: 8px 0 0; font: inherit; }
+  </style>
+</head>
+<body>
+<main>
+  <nav class="top"><a href="/">Jobs</a><a href="/answers">My answers</a><a href="/events">History (all events)</a></nav>
+  {% block content %}{% endblock %}
+</main>
+<script>
+  // "Copy" buttons: <button data-copy="id-of-element">
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-copy]");
+    if (!b) return;
+    const el = document.getElementById(b.dataset.copy);
+    navigator.clipboard.writeText(el.innerText).then(() => {
+      const old = b.textContent; b.textContent = "Copied"; setTimeout(() => b.textContent = old, 1200);
+    });
+  });
+</script>
+</body>
+</html>

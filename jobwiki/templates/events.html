@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}History · Job Wiki{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p class="muted">Every request is saved here: uploads, company searches, and generated documents.</p>
+
+<form class="card" method="get" action="/events">
+  <label for="q">Search by company or role</label>
+  <div class="actions" style="margin-top:0">
+    <input type="text" id="q" name="q" value="{{ q }}" style="flex:1; min-width:200px">
+    <button type="submit">Search</button>
+    {% if q %}<a href="/events">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="card">
+  {% if events %}
+  <div class="scroll">
+  <table>
+    <tr><th>#</th><th>When</th><th>What</th><th>Company · role</th><th>Model</th><th>Tokens</th><th>Match</th><th>Status</th></tr>
+    {% for e in events %}
+    <tr>
+      <td><a href="/events/{{ e.id }}">#{{ e.id }}</a></td>
+      <td>{{ e.created_at.replace("T", " ")[:16] }}</td>
+      <td><a href="/events/{{ e.id }}">{% if e.kind == "sent" %}<b>sent</b>{% else %}{{ e.kind }}{% endif %}</a></td>
+      <td>{% if e.job_slug %}<a href="/job/{{ e.job_slug }}">{{ e.company }} · {{ e.role }}</a>{% endif %}</td>
+      <td class="muted">{{ e.model or "" }}</td>
+      <td title="input {{ e.tokens_in | num }} / output {{ e.tokens_out | num }}">{% if e.tokens_in or e.tokens_out %}{{ ((e.tokens_in or 0) + (e.tokens_out or 0)) | num }}{% endif %}</td>
+      <td>{{ (e.score or "").split(",")[0][:12] }}</td>
+      <td><span class="badge {{ e.status }}">{{ e.status }}</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">No events yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

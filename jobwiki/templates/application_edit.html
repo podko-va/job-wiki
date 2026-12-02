@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Form answers · {{ job.meta.company }}{% endblock %}
+{% block content %}
+<p><a href="/job/{{ job.slug }}">← {{ job.meta.company }} · {{ job.meta.role }}</a></p>
+<h1>Application form answers</h1>
+<p class="muted">Paste each question from their form and my answer. Notes are only for me:
+  gaps, short versions, what they may ask in the interview. Text in [square brackets] = a gap to fill.</p>
+
+<form method="post" action="/job/{{ job.slug }}/application" id="qa-form">
+  <div id="qa-list">
+  {% for a in answers %}{% set i = loop.index %}{% include "_qa_block.html" %}{% endfor %}
+  {% if not answers %}{% set a = none %}{% set i = 1 %}{% include "_qa_block.html" %}{% endif %}
+  </div>
+  <div class="actions">
+    <button type="button" class="btn secondary" id="add-q">+ Add a question</button>
+    <button type="submit">Save answers</button>
+  </div>
+</form>
+
+<template id="qa-template">{% set a = none %}{% set i = "N" %}{% include "_qa_block.html" %}</template>
+<script>
+  const list = document.getElementById("qa-list");
+  function count(area) {
+    const out = area.closest(".qa").querySelector(".count");
+    const gaps = (area.value.match(/\[[^\]]+\]/g) || []).length;
+    out.textContent = `${area.value.length} characters` + (gaps ? ` · ${gaps} gap(s) to fill` : "");
+    out.classList.toggle("warn-text", gaps > 0);
+  }
+  list.addEventListener("input", (e) => { if (e.target.name === "answer") count(e.target); });
+  list.querySelectorAll("textarea[name=answer]").forEach(count);
+  document.getElementById("add-q").addEventListener("click", () => {
+    const n = list.querySelectorAll(".qa").length + 1;
+    const html = document.getElementById("qa-template").innerHTML.replaceAll("Question N", `Question ${n}`);
+    list.insertAdjacentHTML("beforeend", html);
+    list.lastElementChild.querySelector("textarea").focus();
+  });
+  list.addEventListener("click", (e) => {
+    if (e.target.matches(".remove-q") && confirm("Remove this question?")) e.target.closest(".qa").remove();
+  });
+</script>
+{% endblock %}

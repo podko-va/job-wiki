@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Job Wiki</h1>
+<p class="muted">Upload a job post and company info. Then make a resume and cover letter for this job.</p>
+
+{% if error %}<div class="note err">{{ error }}</div>{% endif %}
+
+<form class="card" action="/upload" method="post" enctype="multipart/form-data">
+  <h2>1. Upload</h2>
+  <div class="row">
+    <div>
+      <label for="company">Company</label>
+      <input type="text" id="company" name="company" required value="{{ form.company or '' }}">
+    </div>
+    <div>
+      <label for="role">Role</label>
+      <input type="text" id="role" name="role" required value="{{ form.role or '' }}">
+    </div>
+  </div>
+  <label for="link">Link to the job post (optional)</label>
+  <input type="url" id="link" name="link" value="{{ form.link or '' }}">
+
+  <label for="job_file">Job post</label>
+  <input type="file" id="job_file" name="job_file" accept=".txt,.md,text/plain">
+  <div class="or">or paste the text:</div>
+  <textarea name="job_text" aria-label="Job post text"></textarea>
+
+  <label for="company_file">Company info (optional)</label>
+  <p class="muted">Leave it empty, and the model will find it on the web (values, news, interview questions).</p>
+  <input type="file" id="company_file" name="company_file" accept=".txt,.md,text/plain">
+  <div class="or">or paste the text:</div>
+  <textarea name="company_text" aria-label="Company info text">{{ form.company_text or '' }}</textarea>
+
+  <div class="actions"><button type="submit">Upload</button></div>
+</form>
+
+{% if jobs %}
+<div class="card">
+  <h2>My jobs</h2>
+  <ul class="jobs">
+    {% for j in jobs %}
+    <li><a href="/job/{{ j.slug }}">{{ j.meta.company or j.slug }} · {{ j.meta.role or "" }}</a>
+      <span class="muted">· {{ j.meta.status or "" }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if events %}
+<div class="card">
+  <div class="head"><h2>Last events</h2><a href="/events">All history →</a></div>
+  <ul class="jobs">
+    {% for e in events %}
+    <li><a href="/events/{{ e.id }}">#{{ e.id }} · {{ e.kind }} · {{ e.company }}</a>
+      <span class="muted">· {{ e.created_at.replace("T", " ")[:16] }}</span>
+      <span class="badge {{ e.status }}">{{ e.status }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

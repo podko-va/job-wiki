@@ -1,0 +1,24 @@
+# ===== Your private data: never commit =====
+# resume, stories, TMAY, jobs, form answers, events, logs
+/wiki/
+*.db
+*.log
+
+# API keys
+.env
+.env.*
+
+# downloads you may save next to the code
+*.docx
+*.zip
+*.pdf
+
+# tools
+.venv/
+__pycache__/
+.pytest_cache/
+.claude/
+**/.claude/
+.idea/
+.vscode/
+.DS_Store

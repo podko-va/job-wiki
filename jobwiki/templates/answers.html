@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}My answers · Job Wiki{% endblock %}
+{% block content %}
+<h1>My answers</h1>
+<p class="muted">Everything I wrote in application forms, for all jobs. Reuse them for new forms
+  and read them before an interview.</p>
+
+<div class="card">
+  <h2>Download</h2>
+  <div class="actions" style="margin-top:0">
+    <a class="btn" href="/notes.zip">All my notes (.zip)</a>
+    <a class="btn secondary" href="/answers/download.txt{% if q %}?q={{ q|urlencode }}{% endif %}">{% if q %}Found answers + notes (.txt){% else %}All answers + notes (.txt){% endif %}</a>
+  </div>
+  <p class="muted" style="margin-bottom:0">The .zip has: all answers with notes, one notes file per job
+    (what I sent, form answers, why we fit, what to improve, interview sheet, history),
+    and the open gaps in my stories.</p>
+</div>
+
+<form class="card" method="get" action="/answers">
+  <label for="q">Search in questions, answers, and notes</label>
+  <div class="actions" style="margin-top:0">
+    <input type="text" id="q" name="q" value="{{ q }}" style="flex:1; min-width:200px" placeholder="for example: eval, sponsorship, model">
+    <button type="submit">Search</button>
+    {% if q %}<a href="/answers">Clear</a>{% endif %}
+  </div>
+</form>
+
+{% for job, a in rows %}
+<div class="card">
+  <div class="head">
+    <h2 style="font-size:1rem">{{ a.question }}</h2>
+    <button type="button" class="btn secondary small" data-copy="ans-{{ loop.index }}">Copy answer</button>
+  </div>
+  <p class="muted" style="margin:4px 0 8px"><a href="/job/{{ job.slug }}#application">{{ job.meta.company }} · {{ job.meta.role }}</a>
+    · {{ a.answer|length }} characters
+    {% if a.gaps %}· <span class="badge running">{{ a.gaps|length }} gap(s)</span>{% endif %}</p>
+  <pre class="box" id="ans-{{ loop.index }}" style="margin:0">{{ a.answer }}</pre>
+  {% if a.notes %}<details open><summary>Notes</summary><pre class="box">{{ a.notes }}</pre></details>{% endif %}
+</div>
+{% else %}
+<div class="card"><p class="muted">{% if q %}Nothing found.{% else %}No answers yet. Open a job and click "Add form answers".{% endif %}</p></div>
+{% endfor %}
+{% endblock %}

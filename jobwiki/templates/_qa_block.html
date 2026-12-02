@@ -1,0 +1,10 @@
+<div class="card qa">
+  <div class="head"><h2>Question {{ i }}</h2>
+    <button type="button" class="btn secondary small remove-q">Remove</button></div>
+  <label>Question</label>
+  <textarea name="question" rows="3" style="min-height:70px">{{ a.question if a else "" }}</textarea>
+  <label>My answer <span class="muted count" style="font-weight:400"></span></label>
+  <textarea name="answer" rows="10" style="min-height:200px">{{ a.answer if a else "" }}</textarea>
+  <label>Notes for me <span class="muted" style="font-weight:400">(gaps, short version, what they may ask)</span></label>
+  <textarea name="notes" rows="4" style="min-height:90px">{{ a.notes if a else "" }}</textarea>
+</div>

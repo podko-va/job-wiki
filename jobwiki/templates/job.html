@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block title %}{{ job.meta.company }} · {{ job.meta.role }}{% endblock %}
+{% block content %}
+<p><a href="/">← All jobs</a></p>
+<h1>{{ job.meta.company }} · {{ job.meta.role }}</h1>
+<p class="muted">
+  Status: {{ job.meta.status or "saved" }}
+  {% if job.meta.link %} · <a href="{{ job.meta.link }}" target="_blank" rel="noopener">job post</a>{% endif %}
+</p>
+{% if error %}<div class="note err">Error: {{ error }}</div>{% endif %}
+{% if task %}
+<div class="card" id="task" data-task="{{ task.id }}" data-status="{{ task.status }}">
+  <h2 id="task-title">{% if task.kind == "research" %}Searching the web{% else %}Making documents{% endif %}…</h2>
+  <div class="progress running" id="task-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+       aria-valuenow="{{ task.percent }}"><div style="width: {{ task.percent }}%"></div></div>
+  <div class="progress-row">
+    <span id="task-step">Step {{ task.done }} of {{ task.total }}: {{ task.message }}</span>
+    <span class="muted"><span id="task-tokens">{% if task.calls %}{{ (task.tokens_in + task.tokens_out) | num }} tokens · {% endif %}</span><span id="task-time">{{ task.elapsed }}s</span></span>
+  </div>
+  <p class="muted" style="margin:8px 0 0">One model call can take 30 to 90 seconds. You can leave this page open.</p>
+  <details><summary>Live log</summary><pre class="box" id="task-log">{{ task.lines | join("\n") }}</pre></details>
+  <div id="task-error">{% if task.error %}<div class="note err">Error: {{ task.error }}.{% if task.event_id %} <a href="/events/{{ task.event_id }}">See event #{{ task.event_id }}</a>{% endif %}</div>{% endif %}</div>
+</div>
+<script>
+(() => {
+  const card = document.getElementById("task");
+  const id = card.dataset.task;
+  const bar = document.getElementById("task-bar");
+  const fmt = (s) => s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+  document.querySelectorAll("form.card button[type=submit]").forEach((b) => { b.disabled = true; });
+  async function tick() {
+    let t;
+    try {
+      const r = await fetch(`/tasks/${id}`);
+      if (!r.ok) { document.getElementById("task-step").textContent = "Lost the task (server restarted?). Reload the page."; return; }
+      t = await r.json();
+    } catch (e) { setTimeout(tick, 2000); return; }
+    bar.firstElementChild.style.width = t.percent + "%";
+    bar.setAttribute("aria-valuenow", t.percent);
+    document.getElementById("task-step").textContent =
+      t.status === "running" ? `Step ${Math.min(t.done + 1, t.total)} of ${t.total}: ${t.message}` : t.message;
+    document.getElementById("task-time").textContent = fmt(t.elapsed);
+    document.getElementById("task-tokens").textContent = t.calls
+      ? `${(t.tokens_in + t.tokens_out).toLocaleString("en-US")} tokens (in ${t.tokens_in.toLocaleString("en-US")}, out ${t.tokens_out.toLocaleString("en-US")}) · ` : "";
+    document.getElementById("task-log").textContent = t.lines.join("\n");
+    if (t.status === "running") { setTimeout(tick, 1000); return; }
+    bar.classList.remove("running");
+    if (t.status === "ok") {
+      document.getElementById("task-title").textContent = "Done";
+      setTimeout(() => { location.href = t.redirect; }, 600);
+    } else {
+      bar.classList.add("error");
+      document.getElementById("task-title").textContent = "Failed";
+      const link = t.event_id ? ` <a href="/events/${t.event_id}">See event #${t.event_id}</a>` : "";
+      document.getElementById("task-error").innerHTML =
+        `<div class="note err">Error: ${t.error.replace(/[<>&]/g, (c) => ({"<": "&lt;", ">": "&gt;", "&": "&amp;"}[c]))}.${link}</div>`;
+      document.querySelectorAll("form.card button[type=submit]").forEach((b) => { b.disabled = false; });
+    }
+  }
+  tick();
+})();
+</script>
+{% endif %}
+{% if event_id %}<div class="note {% if error %}err{% else %}ok{% endif %}">Saved as <a href="/events/{{ event_id }}">event #{{ event_id }}</a>.</div>{% endif %}
+
+<div class="card">
+  <h2>What I uploaded</h2>
+  <details><summary>Job post</summary><pre>{{ job.body }}</pre></details>
+  <details><summary>Company info</summary><pre>{{ company_text or "(empty)" }}</pre></details>
+</div>
+
+<form class="card" id="company" method="post" action="/job/{{ job.slug }}/research"
+      onsubmit="const b=this.querySelector('button'); b.disabled=true; b.textContent='Starting…';">
+  <h2>2. Company research from the web</h2>
+  <p class="muted">Each model searches the web: values, main tasks, interview questions, take-home repos.
+    Then one model joins everything into one summary, and writes why I fit them and why they fit me.
+    Every fact keeps its link. Models can be wrong, so check the links.</p>
+
+  {% if research_html %}
+  <p class="muted">Made by {{ research_by }}</p>
+  {% if fit_html %}<div class="result">{{ fit_html | safe }}</div>{% endif %}
+  <details><summary>Merged summary (with links)</summary><div class="result">{{ research_html | safe }}</div></details>
+  {% for provider, html in raw_html.items() %}
+  <details><summary>What {{ provider }} found</summary><div class="result">{{ html | safe }}</div></details>
+  {% endfor %}
+  {% elif needs_research %}
+  <p class="muted">Not searched yet. "Make" below will do a quick search with one model, or search with all models here.</p>
+  {% else %}
+  <p class="muted">You gave company info, so the model will use that. You can still search the web.</p>
+  {% endif %}
+
+  <label>Models that search</label>
+  <div class="actions" style="margin-top:0">
+    {% for p in providers %}
+    <label style="font-weight:400; margin:0"><input type="checkbox" name="providers" value="{{ p }}" checked> {{ p }}</label>
+    {% endfor %}
+  </div>
+  <label for="merger">Model that joins the results</label>
+  <select id="merger" name="merger">
+    {% for p in providers %}<option value="{{ p }}" {% if p == "claude" %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <div class="actions"><button type="submit">{% if research_html %}Search again{% else %}Search with all models{% endif %}</button></div>
+</form>
+
+<form class="card" method="post" action="/job/{{ job.slug }}/generate"
+      onsubmit="const b=this.querySelector('button'); b.disabled=true; b.textContent='Starting…';">
+  <h2>3. Make a resume, a cover letter, and an interview sheet</h2>
+  <p class="muted">The model uses only facts from your master resume and stories,
+    and changes them to fit this job.</p>
+  <label for="provider">Model</label>
+  <select id="provider" name="provider">
+    {% for p in providers %}<option value="{{ p }}" {% if p == default_provider %}selected{% endif %}>{{ p }}</option>{% endfor %}
+  </select>
+  <div class="actions">
+    <button type="submit">{% if files.resume %}Make again{% else %}Make resume + cover letter{% endif %}</button>
+  </div>
+</form>
+
+{% if files.resume or files["cover-letter"] %}
+<div class="card">
+  <h2>4. Download</h2>
+  {% if generated_by %}<p class="muted">Made by {{ generated_by }}</p>{% endif %}
+  <div class="actions">
+    {% if files.resume %}<a class="btn" href="/job/{{ job.slug }}/resume">Resume for this job: changes + highlights</a>{% endif %}
+    {% if files.resume %}<a class="btn" href="/job/{{ job.slug }}/download/resume.txt">Download resume (.txt)</a>{% endif %}
+    {% if files["cover-letter"] %}<a class="btn" href="/job/{{ job.slug }}/download/cover-letter.txt">Download cover letter (.txt)</a>{% endif %}
+    {% if files.interview %}<a class="btn" href="/job/{{ job.slug }}/download/interview.txt">Download interview sheet (.txt)</a>{% endif %}
+  </div>
+  {% for name, items in checks.items() %}
+  <div class="note warn"><b>Check {{ name }}:</b> {{ items | join("; ") }}. This number is not in your files.</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if match_html %}
+<div class="card" id="result">
+  <h2>Result: how I match this job</h2>
+  <div class="result">{{ match_html | safe }}</div>
+</div>
+{% endif %}
+
+{% if interview_html %}
+<div class="card" id="interview">
+  <h2>Before the interview</h2>
+  <p class="muted">Read it the day before and one hour before. Fix the gaps in "Fix before the interview".</p>
+  <div class="result">{{ interview_html | safe }}</div>
+</div>
+{% endif %}
+
+
+<div class="card" id="application">
+  <div class="head">
+    <h2>Application form answers{% if answers %} ({{ answers|length }}){% endif %}</h2>
+    <div class="actions" style="margin-top:0">
+      <a class="btn {% if answers %}secondary {% endif %}small" href="/job/{{ job.slug }}/application">{% if answers %}Edit{% else %}Add form answers{% endif %}</a>
+      {% if answers %}<a class="btn secondary small" href="/job/{{ job.slug }}/application.txt">Download (.txt)</a>{% endif %}
+      <a class="btn secondary small" href="/job/{{ job.slug }}/notes.txt">All notes for this job (.txt)</a>
+    </div>
+  </div>
+  {% if not answers %}<p class="muted">Questions from their application form and what I answered. Saved here so I remember them before the interview.</p>{% endif %}
+  {% for a in answers %}
+  <details {% if loop.first %}open{% endif %} style="margin-top:10px">
+    <summary><b>{{ loop.index }}. {{ a.question[:140] }}{% if a.question|length > 140 %}…{% endif %}</b>
+      {% if a.gaps %}<span class="badge running">{{ a.gaps|length }} gap(s)</span>{% endif %}</summary>
+    <div class="actions" style="margin-top:8px">
+      <button type="button" class="btn secondary small" data-copy="qa-{{ loop.index }}">Copy answer</button>
+      <span class="muted">{{ a.answer|length }} characters</span>
+    </div>
+    <div class="qa-answer" id="qa-{{ loop.index }}">{{ a.answer }}</div>
+    {% if a.notes %}<p style="margin:10px 0 4px"><b>Notes</b></p><div class="qa-answer muted">{{ a.notes }}</div>{% endif %}
+  </details>
+  {% endfor %}
+</div>
+
+<form class="card" id="sent" method="post" action="/job/{{ job.slug }}/sent">
+  <h2>I applied</h2>
+  {% set sent = events|selectattr("kind", "equalto", "sent")|list %}
+  {% if sent %}
+  <div class="note ok">Applied{% if job.meta.applied %} on {{ job.meta.applied }}{% endif %}{% if job.meta.applied_via %} via {{ job.meta.applied_via }}{% endif %}.
+    <a href="/events/{{ sent[0].id }}">See exactly what I sent (event #{{ sent[0].id }})</a></div>
+  {% endif %}
+  <p class="muted">Click when you send the application. It saves a copy of the resume, the cover letter,
+    and the form answers as they are now, so later I can see exactly what I sent.</p>
+  <div class="row">
+    <div><label for="applied">Date</label><input type="text" id="applied" name="applied" value="{{ today }}"></div>
+    <div><label for="via">Where (optional)</label><input type="text" id="via" name="via" placeholder="company site, LinkedIn, referral…"></div>
+  </div>
+  <div class="actions"><button type="submit">{% if sent %}I applied again (save a new copy){% else %}I applied: save what I sent{% endif %}</button></div>
+</form>
+
+<div class="card" id="practice">
+  <h2>Practice with Claude</h2>
+  <p class="muted">One .txt file with a coach prompt, the questions, my stories, TMAY, and the company info.
+    Open a new chat on claude.ai, attach this file, and send "Start".
+    Claude asks one question at a time and gives feedback. Commands: next, hint, show answer, harder, summary.</p>
+  <div class="actions"><a class="btn" href="/job/{{ job.slug }}/practice.txt">Download for Claude practice (.txt)</a></div>
+</div>
+
+{% if events %}
+<div class="card" id="history">
+  <h2>History of this job</h2>
+  <ul class="jobs">
+    {% for e in events %}
+    <li><a href="/events/{{ e.id }}">#{{ e.id }} · {% if e.kind == "sent" %}<b>sent</b>{% else %}{{ e.kind }}{% endif %}</a>
+      <span class="muted">· {{ e.created_at.replace("T", " ")[:16] }}{% if e.model %} · {{ e.model }}{% endif %}{% if e.score %} · {{ e.score.split(",")[0][:12] }}{% endif %}{% if e.tokens_in or e.tokens_out %} · {{ ((e.tokens_in or 0) + (e.tokens_out or 0)) | num }} tokens{% endif %}</span>
+      <span class="badge {{ e.status }}">{{ e.status }}</span></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

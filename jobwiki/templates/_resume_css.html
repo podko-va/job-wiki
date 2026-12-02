@@ -1,0 +1,38 @@
+<style>
+  .resume { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; margin-top: 20px; }
+  .resume h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  .resume h2 { font-size: 1.05rem; text-transform: uppercase; letter-spacing: .04em; margin: 20px 0 6px;
+               border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+  .resume h3 { font-size: 1rem; margin: 14px 0 4px; }
+  .rline { margin: 4px 0 8px; }
+  .rline.bullet .rtext { padding-left: 18px; position: relative; }
+  .rline.bullet .rtext::before { content: "•"; position: absolute; left: 4px; }
+  .rline.st-rewritten, .rline.st-new { background: var(--err); border-radius: 6px; padding: 4px 6px; }
+  .meta { padding-left: 18px; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; font-size: .8rem; margin-top: 2px; }
+  .meta details { font-size: .85rem; }
+  .meta details summary { cursor: pointer; color: var(--muted); }
+  .tag { display: inline-block; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: .78rem; white-space: nowrap; }
+  .tag.kept, .tag.reordered { background: var(--ok); border-color: var(--ok-line); }
+  .tag.shortened, .tag.moved, .tag.moved-up { background: var(--bg); }
+  .tag.changed { background: var(--warn); border-color: var(--warn-line); }
+  .tag.rewritten, .tag.new, .tag.cut { background: var(--err); border-color: var(--err-line); }
+  .swap { font-size: .8rem; }
+  .swap s { color: var(--muted); }
+  mark { background: #ffe066; color: #1d2330; border-radius: 3px; padding: 0 2px; }
+  .rbox { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; margin-top: 20px; }
+  .rbox h2 { margin-top: 0; }
+  .warnbox { border-color: var(--err-line); }
+  .warnline { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+  .warnline p { margin: 4px 0; }
+  .cutline { margin: 4px 0; color: var(--muted); }
+  .cover { height: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin: 6px 0 10px; }
+  .cover > div { height: 100%; background: var(--accent); }
+  body.clean .meta, body.clean .rbox, body.clean .no-print { display: none; }
+  body.clean .rline.st-rewritten, body.clean .rline.st-new { background: none; padding: 0; }
+  body.nohl mark { background: none; color: inherit; padding: 0; }
+  @media print {
+    nav.top, .no-print { display: none !important; }
+    body { background: #fff; color: #000; }
+    .resume { border: 0; padding: 0; }
+  }
+</style>
